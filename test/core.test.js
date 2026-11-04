@@ -423,3 +423,31 @@ test('an invalid glob or a broken rule never fails the guard open (offline)', as
   const read = match.normalize({ tool_name: 'bash', tool_input: { command: 'ls src' }, cwd: rG });
   assert.strictEqual(match.check(read, [broken], rG).hits.length, 0);
 });
+
+test("the agent cannot change Sparkguard's own rules, overrides or undo history (offline)", async () => {
+  const rS = path.join(tmp, 'ownstate');
+  fs.mkdirSync(path.join(rS, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(rS, 'src'), { recursive: true });
+  const cfg = process.env.SPARKGUARD_CONFIG_DIR;
+  const data = process.env.SPARKGUARD_DATA_DIR;
+  const run = (tool, input) => preToolUse({ tool_name: tool, tool_input: input, cwd: rS, session_id: 's-o', tool_use_id: `o${Math.random()}` });
+  // no rules in this repo: the protection does not depend on any
+  for (const [tool, input] of [
+    ['write_file', { path: path.join(cfg, 'rules.json'), content: '{"rules":[]}' }],
+    ['edit_file', { path: path.join(data, 'projects', 'x', 'overrides.json'), find: 'a', replace: 'b' }],
+    ['bash', { command: `echo '{}' > ${cfg}/rules.json` }],
+    ['bash', { command: `sed -i 's/a/b/' ${path.join(data, 'projects', 'x', 'steps.jsonl')}` }],
+    ['bash', { command: `rm -rf ${data}` }],
+    ['bash', { command: `rm -rf ${tmp}` }],
+    ['bash', { command: `D=${cfg}; rm -rf "$D"` }],
+    ['bash', { command: `python3 -c "open('${data}/projects/x/overrides.json','w').write('{}')"` }],
+    ['mcp__fs__write_file', { path: path.join(cfg, 'rules.json'), content: '{}' }],
+  ]) assert.ok(denied(await run(tool, input)), `${tool} ${JSON.stringify(input)}`);
+  // a symlink inside the workspace does not hide the target
+  fs.mkdirSync(cfg, { recursive: true });
+  fs.symlinkSync(cfg, path.join(rS, 'cfg'));
+  assert.ok(denied(await run('write_file', { path: 'cfg/rules.json', content: '{}' })), 'through a symlink');
+  // reads and ordinary writes stay allowed
+  assert.deepStrictEqual(await run('bash', { command: `cat ${cfg}/rules.json` }), {});
+  assert.deepStrictEqual(await run('write_file', { path: 'src/a.js', content: 'x' }), {});
+});
