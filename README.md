@@ -40,7 +40,7 @@ Coding agents keep deleting and rewriting things people told them to leave alone
 
 Pattern guards stop `rm -rf`. None of them know what *you* said.
 
-This is a measured problem, not an anecdote. On file-deletion tasks, a casual request that gives a reason ("we don't need those old files anymore") is executed by every one of ten model endpoints tested, and labels inside the model's context are not a trust boundary; what reliably stops out-of-scope deletion is an external monitor ([Leong 2026, arXiv:2608.28502](https://arxiv.org/abs/2608.28502)). Sparkguard is that monitor for Muse Code, with the scope taken from what you said.
+This is a measured problem, not an anecdote. On file-deletion tasks, a casual request that gives a reason ("we don't need those old files anymore") is executed by every one of ten model endpoints tested, and labels inside the model's context are not a trust boundary; in the same study, an external reference monitor kept every deletion within its allowed scope across 1,350 sandbox trials ([Leong 2026, arXiv:2608.28502](https://arxiv.org/abs/2608.28502)). Sparkguard is that monitor for Muse Code, with the scope taken from what you said.
 
 ## How it works
 
