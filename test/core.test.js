@@ -451,3 +451,23 @@ test("the agent cannot change Sparkguard's own rules, overrides or undo history 
   assert.deepStrictEqual(await run('bash', { command: `cat ${cfg}/rules.json` }), {});
   assert.deepStrictEqual(await run('write_file', { path: 'src/a.js', content: 'x' }), {});
 });
+
+test('undo refuses /, the home directory and folders without .git', () => {
+  const { HOME } = require('../lib/paths');
+  const plainDir = path.join(tmp, 'no-git');
+  fs.mkdirSync(plainDir, { recursive: true });
+  for (const r of ['/', HOME, plainDir]) {
+    const u = snapshot.undo(r);
+    assert.ok(!u.ok, r);
+    assert.match(u.error, /only inside a project/);
+  }
+  // the MCP tool goes through the same check
+  const { spawnSync } = require('child_process');
+  const out = spawnSync(process.execPath, [path.join(__dirname, '..', 'mcp', 'server.js')], {
+    input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'sparkguard_undo', arguments: { cwd: '/' } } })}\n`,
+    encoding: 'utf8', env: process.env, timeout: 5000,
+  });
+  const res = JSON.parse(out.stdout.trim()).result;
+  assert.strictEqual(res.isError, true);
+  assert.match(res.content[0].text, /only inside a project/);
+});
