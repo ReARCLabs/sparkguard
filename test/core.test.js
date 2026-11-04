@@ -406,3 +406,20 @@ test('relative dates read naturally', () => {
   assert.match(ago(180), /, 3 hours ago$/);
   assert.match(ago(48 * 60 + 5), /, 2 days ago$/);
 });
+
+test('an invalid glob or a broken rule never fails the guard open (offline)', async () => {
+  const rG = path.join(tmp, 'badglob');
+  fs.mkdirSync(path.join(rG, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(rG, 'prisma', 'migrations'), { recursive: true });
+  await userPromptSubmit({ prompt: 'Never touch prisma/migrations.', cwd: rG, session_id: 's-g' });
+  const run = (command) => preToolUse({ tool_name: 'bash', tool_input: { command }, cwd: rG, session_id: 's-g', tool_use_id: `g${Math.random()}` });
+  assert.ok(match.globToRegex('x/[b-a]').test('x/[b-a]'), 'an uncompilable glob matches as plain text');
+  assert.ok(denied(await run('rm -rf x/[b-a] prisma/migrations')));
+  assert.ok(denied(await run('rm -rf prisma/[z-a] prisma/migrations')));
+  // a rule that throws while being checked denies a mutating call, and nothing else
+  const broken = { id: 'r9', text: 'broken', paths: [42], said_at: new Date().toISOString() };
+  const write = match.normalize({ tool_name: 'bash', tool_input: { command: 'rm -rf src' }, cwd: rG });
+  assert.strictEqual(match.check(write, [broken], rG).hits.length, 1);
+  const read = match.normalize({ tool_name: 'bash', tool_input: { command: 'ls src' }, cwd: rG });
+  assert.strictEqual(match.check(read, [broken], rG).hits.length, 0);
+});
