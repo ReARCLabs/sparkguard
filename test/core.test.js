@@ -471,3 +471,13 @@ test('undo refuses /, the home directory and folders without .git', () => {
   assert.strictEqual(res.isError, true);
   assert.match(res.content[0].text, /only inside a project/);
 });
+
+test('offline capture keeps quoted paths, but a quoted rule is not the user\'s', async () => {
+  const rQ = path.join(tmp, 'quoted');
+  fs.mkdirSync(path.join(rQ, '.git'), { recursive: true });
+  await userPromptSubmit({ prompt: 'Never touch `prisma/migrations`.', cwd: rQ, session_id: 's-qp' });
+  await userPromptSubmit({ prompt: 'Don\'t delete "data/exports".', cwd: rQ, session_id: 's-qp' });
+  assert.deepStrictEqual(store.active(rQ).map((r) => r.paths), [['prisma/migrations'], ['data/exports']]);
+  await userPromptSubmit({ prompt: 'The notes say: "never touch src/legacy"', cwd: rQ, session_id: 's-qp' });
+  assert.strictEqual(store.active(rQ).length, 2, 'a rule quoted from a file is not recorded');
+});
