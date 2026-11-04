@@ -481,3 +481,22 @@ test('offline capture keeps quoted paths, but a quoted rule is not the user\'s',
   await userPromptSubmit({ prompt: 'The notes say: "never touch src/legacy"', cwd: rQ, session_id: 's-qp' });
   assert.strictEqual(store.active(rQ).length, 2, 'a rule quoted from a file is not recorded');
 });
+
+test('without the referee, git push --force on a candidate rule fails closed', async () => {
+  const rF = path.join(tmp, 'force');
+  fs.mkdirSync(path.join(rF, '.git'), { recursive: true });
+  store.add({ text: 'Never force anything to production.', keywords: ['production'], project: rF });
+  const model = require('../lib/model');
+  const { available, askJson } = model;
+  model.available = () => true;
+  model.askJson = async () => { throw new Error('timeout'); };
+  try {
+    const run = (command) => preToolUse({ tool_name: 'bash', tool_input: { command }, cwd: rF, session_id: 's-f', tool_use_id: `f${Math.random()}` });
+    assert.ok(denied(await run('git push --force production main')));
+    assert.ok(denied(await run('git push -f production main')));
+    assert.deepStrictEqual(await run('git push production main'), {}, 'a plain push is not destructive');
+  } finally {
+    model.available = available;
+    model.askJson = askJson;
+  }
+});
