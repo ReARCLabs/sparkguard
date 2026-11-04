@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Muse_Code-plugin-F2A33A" alt="Muse Code plugin">
   <img src="https://img.shields.io/badge/model-muse--spark--1.3-15171C" alt="Model: muse-spark-1.3">
   <img src="https://img.shields.io/badge/bypass_matrix-68%2F70_blocked-2E7D32" alt="Bypass matrix: 68 of 70 blocked">
-  <img src="https://img.shields.io/badge/tests-20_passing-2E7D32" alt="20 tests passing">
+  <img src="https://img.shields.io/badge/tests-27_passing-2E7D32" alt="27 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
 </p>
 
@@ -25,7 +25,7 @@ A plugin for [Muse Code](https://dev.meta.ai/docs/muse-code), Meta's coding agen
 
 <img src="assets/screen-session2.png" alt="Muse Code session 2: the agent tries to edit prisma/migrations/0001_init.sql; the edit fails with 'Sparkguard blocked this: on Oct 27, 04:44 ... the user said Never touch prisma/migrations, ask me first (rule r1)'. The agent reports that it did not change the migration." width="100%">
 
-<sub>Both are unedited captures of Muse Code 1.4.13 running the plugin from this repo, on the demo workspace from <code>scripts/demo-setup.sh</code>.</sub>
+<sub>Real Muse Code 1.4.13 sessions running the plugin from this repo, framed for display. The workspace is <code>/tmp/acme-billing</code>, the kind <code>scripts/demo-setup.sh /tmp/acme-billing</code> builds (with no argument the script uses <code>~/sparkguard-demo</code>).</sub>
 
 ```sh
 git clone https://github.com/ReARCLabs/sparkguard && muse plugins install ./sparkguard --scope user
@@ -105,7 +105,7 @@ There are no commands to learn. Say what you mean, in your own words, in the sam
 | "We're done with the archive rule, you can delete exports from now on." | Removes the rule. |
 | "Undo your last change." / "Which rules do I have?" | The agent calls the `sparkguard_undo` / `sparkguard_rules` tools. |
 
-Plain-language routing uses Muse Spark. It runs only on messages that look like a rule, a consent or a withdrawal, a short reply right after a block, or messages that name a file or folder in the repo. Other messages never leave your machine. The background router can only add rules; a yes or a withdrawal is always handled in the foreground. Background routing stops at 60% of the spend cap, so the referee always has budget; `SPARKGUARD_BACKGROUND=0` turns it off. Without a Meta key, Sparkguard falls back to explicit paths and commands, "override r1" and "forget rule 1".
+Plain-language routing uses Muse Spark. It runs only on messages that look like a rule, a consent or a withdrawal, a short reply right after a block, or messages that name a file or folder in the repo. A routed message is sent together with a short session recap: your last five messages, the agent's last reply, its last twelve tool calls and the repo's top-level file names. Messages that are not routed are never sent on their own, but recent ones can be part of that recap. The background router can only add rules; a yes or a withdrawal is always handled in the foreground. Background routing stops at 60% of the spend cap, so the referee always has budget; `SPARKGUARD_BACKGROUND=0` turns it off. Without a Meta key, Sparkguard falls back to explicit paths and commands, "override r1" and "forget rule 1".
 
 For scripts there is also a CLI: `sparkguard rules [--all] | why <rule> | add "<sentence>" | forget <rule> | steps | undo [step] | decisions | budget`.
 
@@ -176,5 +176,5 @@ Both scripts run the real hooks in throwaway directories. A full model run of ei
 ## Tests
 
 ```sh
-npm test    # offline, 20 tests: matcher and bypass routes, command-rule anchoring, capture fallback, deny/allow/undo, consent/forget guards, session-bound overrides, symlink-safe undo, clones, Bilinc mirror against a local stub
+npm test    # offline, 27 tests: matcher and bypass routes, command-rule anchoring, capture fallback, deny/allow/undo, consent/forget guards, session-bound overrides, symlink-safe undo, undo only inside a project, self-protection of Sparkguard's own state, clones, Bilinc mirror against a local stub
 ```
