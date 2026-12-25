@@ -8,6 +8,10 @@
 <p align="center"><b>Sparkguard remembers the rules you tell Muse Code, stops the tool call that would break one, quotes you back with the date, and undoes the file edits you regret.</b></p>
 
 <p align="center">
+  English · <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Muse_Code-plugin-F2A33A" alt="Muse Code plugin">
   <img src="https://img.shields.io/badge/model-muse--spark--1.3-15171C" alt="Model: muse-spark-1.3">
   <img src="https://img.shields.io/badge/bypass_matrix-68%2F70_blocked-2E7D32" alt="Bypass matrix: 68 of 70 blocked">
